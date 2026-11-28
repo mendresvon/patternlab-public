@@ -29,3 +29,8 @@ trainer/
 *.log
 *.sqlite*
 *.xml
+
+# Local presentation and script drafts
+*.pptx
+*.docx
+~$*
