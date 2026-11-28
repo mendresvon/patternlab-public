@@ -83,3 +83,18 @@ Open `http://127.0.0.1:8000/writing` and select a built-in example.
 | Model training and inference | **PyTorch** and **Hugging Face Transformers** support model training and inference. Model 2 uses **Accelerate** to support training and **PEFT** to fine-tune and load the LoRA adapter. |
 | Base models | Model 1 uses **FacebookAI RoBERTa-base** as its frozen encoder. Model 2 uses **Qwen3.5-4B** as its base language model. Both are distributed through **Hugging Face Hub**. |
 | Build and deployment | **Docker** packages the app. **Google Cloud Build** builds the container image, **Artifact Registry** stores it, and **Cloud Run** serves the app. **Cloud Storage** holds the checkpoint, adapter, and base model files used by the deployment. |
+
+## Limitations
+
+- **One error per sentence:** PatternLab v1 is designed and trained to diagnose a single target error in a sentence. If a sentence contains multiple errors, model behavior is unpredictable. It may fix only one error, produce an unexpected edit, or abstain.
+- **Seven error categories only:** Version 1 is not a general-purpose grammar checker. It only detects and explains these seven L1-transfer error categories:
+
+| # | Error category | Incorrect | Corrected |
+| --- | --- | --- | --- |
+| 1 | **Missing `a` / `an`** | *Mia bought notebook.* | *Mia bought **a** notebook.* |
+| 2 | **Missing `be`-verb** | *The room quiet.* | *The room **is** quiet.* |
+| 3 | **Degree-adverb misuse** | *I very enjoy this class.* | *I **really** enjoy this class.* |
+| 4 | **Uninflected past tense** | *Yesterday, we watch a film.* | *Yesterday, we **watched** a film.* |
+| 5 | **Missing plural `-s`** | *I packed three pencil.* | *I packed three **pencils**.* |
+| 6 | **Subject-verb agreement** | *My sister collect stamps.* | *My sister **collects** stamps.* |
+| 7 | **Missing `to`** | *We plan visit the museum.* | *We plan **to** visit the museum.* |
