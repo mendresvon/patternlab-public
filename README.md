@@ -39,6 +39,8 @@ flowchart LR
     class feedback feedbackStyle
 ```
 
+*Note: This diagram is an oversimplification of the architecture and is only meant to give readers a high-level overview of how things flow behind the scenes.*
+
 The repository includes the [Model 1 training notebook](01_model1_training.ipynb) and the [Model 2 fine-tuning notebook](02_model2_finetuning.ipynb). Rerunning them requires the private prepared datasets that are withheld from this repository.
 
 ## Project timeline (before and during the hackathon):
@@ -62,7 +64,7 @@ The repository includes the [Model 1 training notebook](01_model1_training.ipynb
 > [!IMPORTANT]
 > **The public setup runs PatternLab in sample mode.** It uses built-in sentences and prewritten feedback. The trained Model 1 checkpoint and Model 2 adapter have not been publicly released.
 >
-> **Live inference is available in [Writing Lab on Google Cloud Run](https://patternlab-qvpfuytmia-as.a.run.app/writing).** During judging, you can submit your own sentence there without signing in.
+> **Live inference is available in [Writing Lab on Google Cloud Run](https://patternlab-qvpfuytmia-as.a.run.app/writing).** You can submit your own sentence there without signing in.
 
 Install Python 3.11 or later. From the repository root, create a virtual environment, install the web dependencies, and start the app.
 
