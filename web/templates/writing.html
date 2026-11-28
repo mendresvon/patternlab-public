@@ -33,10 +33,24 @@
   </div>
   <div id="writing-scope" class="writing-scope">{{ icon('book') }}<div><p>每次只聚焦一句英文中的一個支援類別目標錯誤，不代表完整文法檢查。最多 {{ max_text_length }} 個字元，另受模型長度限制，超出時不會截斷。</p><p>符合某類錯誤，不代表中文造成了你的錯誤。<span lang="en">checks one target error per sentence</span></p></div></div>
 
-  <section id="analysis-loading" class="analysis-loading writing-card" role="status" aria-live="polite" hidden><div><span class="analysis-spinner" aria-hidden="true"></span><p>正在讀取診斷結果…</p></div><span class="skeleton-line"></span><span class="skeleton-line short"></span></section>
+  <section id="analysis-loading" class="analysis-loading writing-card" role="status" aria-live="polite" hidden>
+    <div id="analysis-checking" class="analysis-loading-row"><span class="analysis-spinner" aria-hidden="true"></span><p id="analysis-loading-text">正在檢查句子…</p></div>
+    <div id="analysis-generating-banner" class="analysis-generating-banner" hidden>
+      <div class="analysis-generating-head">
+        <span class="analysis-spinner large" aria-hidden="true"></span>
+        <div>
+          <p class="analysis-generating-kicker">ERROR DETECTED · GENERATING ANALYSIS</p>
+          <h2 id="analysis-generating-title">模型偵測到可能的文法錯誤，正在生成詳細分析與修正…</h2>
+          <p id="analysis-generating-detail" class="analysis-generating-detail">正在撰寫修正建議與中英文說明，這一步需要幾秒鐘，請稍候。</p>
+        </div>
+      </div>
+      <span id="analysis-generating-category" class="analysis-generating-category" hidden></span>
+    </div>
+    <span class="skeleton-line"></span><span class="skeleton-line short"></span>
+  </section>
 
   <section id="diagnosis-result" class="diagnosis-result" aria-labelledby="diagnosis-title" hidden>
-    <div class="diagnosis-heading"><span id="result-symbol" class="stat-icon mint" aria-hidden="true">{{ icon('spark') }}</span><div><p class="lesson-kicker" id="result-kicker">A SMALL DISCOVERY</p><h2 id="diagnosis-title" tabindex="-1"></h2></div><span id="result-sample-label" class="example-tag" {% if mode != 'sample' %}hidden{% endif %}>預寫範例</span></div>
+    <div class="diagnosis-heading"><span id="result-symbol" class="stat-icon mint" aria-hidden="true"><span id="result-symbol-spark">{{ icon('spark') }}</span><span id="result-symbol-check" hidden>{{ icon('check') }}</span></span><div><p class="lesson-kicker" id="result-kicker">A SMALL DISCOVERY</p><h2 id="diagnosis-title" tabindex="-1"></h2></div><span id="result-clean-badge" class="clean-badge" hidden>{{ icon('check') }} 無目標錯誤</span><span id="result-sample-label" class="example-tag" {% if mode != 'sample' %}hidden{% endif %}>預寫範例</span></div>
     <p id="diagnosis-message" class="diagnosis-message"></p>
     <div id="diagnosis-success" hidden>
       <div class="diagnosis-sentences"><div class="diagnosis-sentence original"><div><span>原句</span><span id="insertion-label" class="example-tag" hidden>標記處需要補字</span></div><p id="original-sentence" lang="en"></p></div><div class="diagnosis-sentence corrected"><span>修正後</span><p id="corrected-sentence" lang="en"></p></div></div>
@@ -53,4 +67,4 @@
   </section>
 </div>
 {% endblock %}
-{% block extra %}<script src="{{ url_for('static', path='writing.js') }}?v=12" defer></script>{% endblock %}
+{% block extra %}<script src="{{ url_for('static', path='writing.js') }}?v=13" defer></script>{% endblock %}

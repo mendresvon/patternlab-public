@@ -7,7 +7,7 @@ import os
 def parser():
     cli = argparse.ArgumentParser(description="PatternLab learning demo")
     cli.add_argument("--sample", action="store_true", help="Explicit prewritten examples, never real inference")
-    cli.add_argument("--reviewer", action="store_true", help="Show English beside Chinese for review only")
+    cli.add_argument("--reviewer", action="store_true", help="Show the reviewer-mode banner")
     cli.add_argument("--sentence-bank", help="Private D-010 bank.jsonl path (85 sentences)")
     cli.add_argument("--checkpoint", help="Private trained Model 1 checkpoint")
     cli.add_argument("--model1-bundle", action="store_true",
@@ -30,8 +30,8 @@ def main(argv=None):
         cli.error("--model1-bundle needs a Model 1 checkpoint")
     if args.background_model_load and (not args.checkpoint or args.sample):
         cli.error("--background-model-load needs real model artifacts")
-    if not 0 <= args.threshold <= 1:
-        cli.error("--threshold must be a finite number between 0 and 1")
+    if not (0 < args.threshold < 1):
+        cli.error("--threshold must be a finite number strictly between 0 and 1")
     if args.sample and (args.checkpoint or args.adapter):
         cli.error("Sample mode cannot load real model artifacts")
     from .app import app

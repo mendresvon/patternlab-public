@@ -27,7 +27,7 @@ Never serve the repository root as a static folder or enable directory listings.
 With `pytest` and `httpx` installed alongside `web/requirements.txt`:
 
 ```sh
-pytest web/tests -q
+python -m pytest web/tests -q
 ```
 
 *(Service-backed tests in `web/tests/test_service_adapter.py` skip automatically when the withheld model package is not installed.)*
