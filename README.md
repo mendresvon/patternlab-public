@@ -62,7 +62,7 @@ The repository includes the [Model 1 training notebook](01_model1_training.ipynb
 > [!IMPORTANT]
 > **The public setup runs PatternLab in sample mode.** It uses built-in sentences and prewritten feedback. The trained Model 1 checkpoint and Model 2 adapter have not been publicly released.
 >
-> **For live inference, use the hosted PatternLab app on Google Cloud Run.** Open Writing Lab in the hosted app to submit your own sentence and get feedback from the two trained models.
+> **Live inference is available in [Writing Lab on Google Cloud Run](https://patternlab-qvpfuytmia-as.a.run.app/writing).** During judging, you can submit your own sentence there without signing in.
 
 Install Python 3.11 or later. From the repository root, create a virtual environment, install the web dependencies, and start the app.
 
