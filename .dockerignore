@@ -4,11 +4,6 @@
 !web/*.py
 !web/questions.json
 !web/requirements.txt
-!web/models/
-!web/models/*.py
-!web/models/categories.json
-!web/models/prompt.txt
-web/models/training.py
 !web/templates/
 !web/templates/*.html
 !web/static/

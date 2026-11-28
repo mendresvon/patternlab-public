@@ -1,52 +1,44 @@
-# PatternLab
+# PatternLab Web App
 
-PatternLab uses FastAPI, Jinja2, CSS, and JavaScript in the research repository.
-The pages and practice features work without model weights. LIVE sentence diagnosis requires the configured models.
+PatternLab uses FastAPI, Jinja2, CSS, and JavaScript.
+The pages and practice features work without model weights. Live sentence diagnosis requires the hosted Cloud Run service or configured private model artifacts.
 The app needs no database, frontend framework, or frontend build.
 
 ## Start from a clean checkout
 
-Use Python 3.11 or later. Run from the repository root:
+Use Python 3.11 or later. From the repository root, install the web dependencies (`web/requirements.txt`) and start **SAMPLE** mode:
 
 ```sh
-rtk proxy uv run --extra web python -m web
-```
-
-Open <http://127.0.0.1:8000>.
-The [demo guide](../docs/demo.md) explains model files, reviewer mode, and the private sentence bank.
-Never serve the repository root as a static folder or enable directory listings.
-
-## Writing Lab modes
-
-The default mode is **LIVE**. It calls the shared diagnosis service when model files are configured.
-Without a service, valid submissions return HTTP 503 with an unavailable message.
-LIVE never substitutes a sample answer.
-
-For a preview with invented, prewritten answers, stop the server and start **SAMPLE** mode:
-
-```sh
-rtk proxy uv run --extra web python -m web --sample
+python -m pip install -r web/requirements.txt
+python -m web --sample
 ```
 
 Open <http://127.0.0.1:8000/writing>. A banner identifies SAMPLE mode across the site.
 Only exact sample sentences match. New or edited text receives a no-sample message.
-Requests cannot change the mode. Restart without `--sample` to return to LIVE.
+Never serve the repository root as a static folder or enable directory listings.
+
+## Writing Lab modes
+
+- **SAMPLE (`--sample`)**: Uses built-in invented sentences and prewritten bilingual feedback.
+- **LIVE (default)**: Calls the shared diagnosis service when private model artifacts are configured (`--checkpoint`, `--adapter`). Without a service, valid submissions return HTTP 503 with an unavailable message. LIVE never substitutes a sample answer.
 
 ## Test
 
+With `pytest` and `httpx` installed alongside `web/requirements.txt`:
+
 ```sh
-rtk proxy uv run --extra dev --extra synth --extra web pytest -q
+pytest web/tests -q
 ```
+
+*(Service-backed tests in `web/tests/test_service_adapter.py` skip automatically when the withheld model package is not installed.)*
 
 The JavaScript tests need Node 18 or later and no additional packages:
 
 ```sh
-rtk proxy node --test web/tests/test_progress.cjs web/tests/test_practice.cjs web/tests/test_writing.cjs
+node --test web/tests/test_progress.cjs web/tests/test_practice.cjs web/tests/test_writing.cjs
 ```
 
 Node runs tests only. The application needs no Node build step.
-CI also runs these tests. Default pytest discovery includes `tests/` and `web/tests/`.
-To run only web tests, use `rtk proxy uv run --extra dev --extra synth --extra web pytest web/tests -q`.
 
 ## Implemented
 
@@ -84,19 +76,9 @@ The web limit is 500 Unicode code points; the tokenizer has a separate limit.
 
 Highlights use Unicode character positions. A caret marks a missing word.
 Sentence text is displayed as text, never as HTML.
-Learners see Chinese. A launch-time reviewer flag adds English.
+Learners see both Traditional Chinese and English explanations side-by-side.
 The shared service handles the real models. SAMPLE fixtures cover the main result states.
 
 Pages render without the models. Public files are isolated, 404 pages use the site design, and `/health` reports actual readiness.
 
-## Deliberate checkpoint boundaries
-
-Checkpoint D connected Writing Lab to the shared service.
-The service owns tokenizer limits, alignment, category checks, and bilingual generation validation.
-The later [Cloud Run deployment](../deploy/README.md) records a real-model check. Rehearse the final presentation setup separately.
-
-Checkpoint E covers interface polish. Practice scores are learning feedback, not secure exam results.
-Leaving an unfinished round discards it. Completed summaries remain in that browser only.
-
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the request flow and limitations.
-The product specification is in `docs/patternlab/`.

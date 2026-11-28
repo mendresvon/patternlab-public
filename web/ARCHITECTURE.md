@@ -14,7 +14,7 @@ Browser POST /api/diagnose {text}
      -> {response: unchanged scientific contract, prediction: validated diagnosis}
   -> explicit learner field allowlist
   -> writing.js -> safe text-node highlights or insertion caret
-  -> Chinese explanation and correction -> targeted practice
+  -> Mandarin + English explanation and correction -> targeted practice
 ```
 
 The shared service owns both models, tokenizer alignment, uncertainty handling, parsing, and edit validation.
@@ -24,13 +24,13 @@ Without configured models, the service stays `None` and diagnosis returns unavai
 
 The scientific response has eight fields and permits no added category or span fields.
 The adapter gets those from the separate validated prediction.
-Only a successful response supplies category, kind, edit, correction, and Chinese explanation. Other states leave those fields null.
+Only a successful response supplies category, kind, edit, correction, and bilingual explanations. Other states leave those fields null.
 
 A model-side `invalid_input` becomes web status `generation_failed / invalid_prediction`.
 Only web request validation asks the learner to fix input.
 Other statuses, including `InputTooLong`, remain distinct.
-Learner responses omit model scores, request IDs, raw output, and English.
-The launch-time `--reviewer` option adds English.
+Learner responses omit model scores, request IDs, and raw output.
+The launch-time `--reviewer` option adds a reviewer-mode banner across pages.
 
 ## Launch and readiness
 
@@ -108,6 +108,5 @@ Topic and error pages use a quieter tint.
 The app needs no remote fonts, runtime image requests, frontend framework, or build step.
 Versioned asset URLs prevent old CSS and JavaScript from remaining in caches after an update.
 
-The `web` extra installs FastAPI, Pydantic, Jinja2, Uvicorn, and HTTPX.
-The [demo guide](../docs/demo.md) covers setup, flags, limitations, and CPU tests.
-The web layer uses the existing research code, datasets, and contracts. The product specification remains in `docs/patternlab/`.
+`web/requirements.txt` lists FastAPI, Pydantic, Jinja2, and Uvicorn (`httpx` and `pytest` are needed for Python tests).
+The public repository runs in sample mode; live inference is hosted on Google Cloud Run.
