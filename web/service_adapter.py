@@ -32,7 +32,7 @@ def configured_service(options):
         return None, False
 
 
-def call_service(text, service, *, reviewer=False, abandoned=None):
+def call_service(text, service, *, reviewer=False, abandoned=None, on_generating=None):
     """Map the shared response plus validated prediction into the existing UI envelope.
 
     `abandoned` is an optional threading.Event set when the browser has gone; a
@@ -58,7 +58,10 @@ def call_service(text, service, *, reviewer=False, abandoned=None):
         return busy()  # Nobody will read this answer, so free the model for the next learner.
     try:
         try:
-            output = service.diagnose_with_prediction(text)
+            if on_generating is not None:
+                output = service.diagnose_with_prediction(text, on_generating=on_generating)
+            else:
+                output = service.diagnose_with_prediction(text)
         except Exception as error:
             # The real service normally maps InputTooLong to a status itself. Also
             # handle it here if a compatible caller raises it directly.

@@ -51,7 +51,12 @@
   let current = null;
 
   const messages = {
-    no_target_error: ["目前沒有偵測到系統支援的目標錯誤。", "這不代表句子完全正確。你仍可以選一個主題，繼續累積英文語感。"],
+    no_target_error: [
+      "太棒了！沒有偵測到目標錯誤。",
+      mode === "sample"
+        ? "這則預寫範例未偵測到支援類別的目標錯誤。如果想繼續精進英文語感，也可以選一個主題練習。"
+        : "模型檢查後未偵測到支援類別的目標錯誤（不代表完整文法檢查）。如果想繼續精進英文語感，也可以選一個主題練習。",
+    ],
     abstained: ["這次的線索還不夠明確。", "目前無法提供有把握的診斷，因此不顯示推測的修正。試著用更短、更單純的一句英文。"],
     invalid_input: ["先調整一下輸入，再試一次。", `請輸入一句非空白的英文，最多 ${limit} 個字元。你的原句會完整保留，不會自動截斷。`],
     unsupported_prediction: ["這次的內容超出支援範圍。", "目前每次只處理一句英文中的一個支援類別目標錯誤。請簡化句子，或直接選擇文法練習。"],
@@ -87,6 +92,27 @@
     resetResult();
   }
 
+  function setLoadingStage(stage, category = null) {
+    const loading = find("analysis-loading");
+    const checking = find("analysis-checking");
+    const banner = find("analysis-generating-banner");
+    const badge = find("analysis-generating-category");
+    const isGenerating = stage === "generating";
+    loading.classList.toggle("is-generating", isGenerating);
+    if (checking) checking.hidden = isGenerating;
+    if (banner) banner.hidden = !isGenerating;
+    if (badge) {
+      if (isGenerating && category && Object.hasOwn(categories, category)) {
+        badge.textContent = `偵測類別：${categories[category].name}（${categories[category].english}）`;
+        badge.hidden = false;
+      } else {
+        badge.textContent = "";
+        badge.hidden = true;
+      }
+    }
+    if (isGenerating) submit.textContent = "正在生成分析…";
+  }
+
   function setBusy(value) {
     busy = value;
     input.disabled = submit.disabled = value;
@@ -95,18 +121,29 @@
     find("retry-analysis").disabled = value;
     find("try-another").disabled = value;
     form.setAttribute("aria-busy", String(value));
-    submit.textContent = value ? "正在讀取結果…" : "分析句子 →";
+    submit.textContent = value ? "正在檢查句子…" : "分析句子 →";
+    if (value) setLoadingStage("checking");
+    else setLoadingStage("checking");
     find("analysis-loading").hidden = !value;
   }
 
   function showResult(data, parts, connectionError = false) {
     current = data;
     const success = data.status === "ok";
+    const clean = data.status === "no_target_error";
+    find("analysis-loading").hidden = true;
     find("diagnosis-success").hidden = !success;
     find("diagnosis-alternatives").hidden = success;
     find("retry-analysis").hidden = data.status !== "generation_failed";
     result.classList.toggle("is-success", success);
-    find("result-kicker").textContent = success ? "A SMALL DISCOVERY" : "ONE STEP AT A TIME";
+    result.classList.toggle("is-clean", clean);
+    const sparkIcon = find("result-symbol-spark");
+    const checkIcon = find("result-symbol-check");
+    const cleanBadge = find("result-clean-badge");
+    if (sparkIcon) sparkIcon.hidden = clean;
+    if (checkIcon) checkIcon.hidden = !clean;
+    if (cleanBadge) cleanBadge.hidden = !clean;
+    find("result-kicker").textContent = success ? "A SMALL DISCOVERY" : clean ? "LOOKS GREAT" : "ONE STEP AT A TIME";
     let title, message;
     if (success) {
       title = "找到一個文法小線索。";
@@ -149,6 +186,14 @@
       } else if (data.reason_code === "model_loading") {
         message = "即時模型仍在載入中，約需數分鐘。你的原句已保留，請稍後按「再試分析」；文法練習可以照常使用。";
         watchModels();
+      } else if (data.reason_code === "service_unavailable") {
+        title = "診斷服務暫時無法使用。";
+        message = "即時診斷服務暫時無法回應。你的原句已保留，請稍後再試，或先做文法練習。";
+        showModelState(false, "診斷服務暫時無法使用");
+      } else if (data.reason_code === "demo_limit_reached") {
+        title = "線上 GPU 示範目前暫停中。";
+        message = "這個線上版本由學生自費租用 GPU 運行，目前可能已達到使用上限或暫時休眠。你的原句已保留；文法練習與課程仍可照常使用。";
+        showModelState(false, "GPU 示範暫停中");
       } else if (mode === "live" && data.status === "generation_failed" && !connectionError && root.dataset.modelReady === "true") {
         message = "目前無法完成這次的修正。你的原句已保留；不會顯示未通過檢查的內容，文法練習可以照常使用。";
       } else if (mode === "live" && data.status === "generation_failed" && !connectionError) {
@@ -162,7 +207,41 @@
     find("diagnosis-message").textContent = message;
     result.hidden = false;
     find("diagnosis-title").focus({ preventScroll: true });
-    result.scrollIntoView({ block: "nearest", behavior: "auto" });
+    const reduced = typeof window !== "undefined" && typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const scrollToResult = () => result.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(scrollToResult);
+    } else {
+      scrollToResult();
+    }
+  }
+
+  async function readNdjsonStream(response) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalEvent = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const msg = JSON.parse(line);
+        if (msg.event === "generating") setLoadingStage("generating", msg.category);
+        else if (msg.event === "result") finalEvent = msg;
+      }
+    }
+    if (buffer.trim()) {
+      const msg = JSON.parse(buffer);
+      if (msg.event === "generating") setLoadingStage("generating", msg.category);
+      else if (msg.event === "result") finalEvent = msg;
+    }
+    if (!finalEvent) throw new Error("Empty stream");
+    return finalEvent;
   }
 
   form.addEventListener("submit", async event => {
@@ -184,12 +263,24 @@
     const timer = window.setTimeout(() => controller.abort(), 65000);
     try {
       const response = await fetch("/api/diagnose", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson, application/json" },
         body: JSON.stringify({ text }), signal: controller.signal, cache: "no-store",
       });
-      const data = await response.json();
-      if (!response.ok && !((response.status === 503 && data.status === "generation_failed") ||
-          (response.status === 422 && data.status === "invalid_input"))) throw new Error("Service failed");
+      let data, statusCode, ok;
+      const contentType = response.headers && typeof response.headers.get === "function"
+        ? (response.headers.get("content-type") || "") : "";
+      if (contentType.includes("application/x-ndjson") && response.body && typeof response.body.getReader === "function") {
+        const finalEvent = await readNdjsonStream(response);
+        data = finalEvent.data;
+        statusCode = finalEvent.status_code;
+        ok = statusCode >= 200 && statusCode < 300;
+      } else {
+        data = await response.json();
+        statusCode = response.status;
+        ok = response.ok;
+      }
+      if (!ok && !((statusCode === 503 && data.status === "generation_failed") ||
+          (statusCode === 422 && data.status === "invalid_input"))) throw new Error("Service failed");
       const parts = validateResult(data, text, mode, categories);
       showResult(data, parts);
     } catch (error) {
@@ -244,11 +335,11 @@
   // Stop after about 10 minutes, so a forgotten tab cannot keep the GPU awake.
   // A tab opened before the service scaled to zero learns of the new warm-up from
   // the model_loading reason, and starts checking then.
-  function showModelState(ready) {
+  function showModelState(ready, label = null) {
     root.dataset.modelLoading = "false";
     root.dataset.modelReady = String(ready);
     find("service-indicator").classList.toggle("is-ready", ready);
-    find("service-indicator-text").textContent = ready ? "即時診斷已就緒" : "即時診斷尚未連接";
+    find("service-indicator-text").textContent = label || (ready ? "即時診斷已就緒" : "即時診斷尚未連接");
     const availability = find("live-availability");
     if (availability) availability.textContent = ready
       ? "即時模型已連接，支援七大類別。只顯示通過檢查的修正；沒有偵測到目標錯誤，也不代表句子完全正確。"

@@ -48,11 +48,11 @@ def sample_success(text: str, sample: dict, reviewer=False) -> dict:
     return payload
 
 
-def diagnose(text: str, mode: str, service=None, reviewer=False, abandoned=None) -> dict:
+def diagnose(text: str, mode: str, service=None, reviewer=False, abandoned=None, on_generating=None) -> dict:
     """Sample mode matches fixtures only; live calls the shared service through one seam."""
     if mode == "live":
         from .service_adapter import call_service
-        return call_service(text, service, reviewer=reviewer, abandoned=abandoned)
+        return call_service(text, service, reviewer=reviewer, abandoned=abandoned, on_generating=on_generating)
     if mode != "sample":
         raise ValueError("Unknown diagnosis mode")
     for sample in SAMPLES.values():

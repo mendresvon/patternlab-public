@@ -63,21 +63,28 @@ function node(tag = 'div') {
   const classes = new Set();
   return {
     tag, textContent: '', children: [], dataset: {}, attributes: {}, listeners: {}, value: '', hidden: false,
-    disabled: false, classList: { toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); } },
+    disabled: false, classes,
+    classList: {
+      toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
+      contains(name) { return classes.has(name); },
+    },
     append(...children) { this.children.push(...children); },
     replaceChildren(...children) { this.children = children; this.textContent = ''; },
     setAttribute(name, value) { this.attributes[name] = value; },
     addEventListener(name, handler) { this.listeners[name] = handler; },
-    focus() { this.focused = true; }, scrollIntoView() { this.scrolled = true; },
+    focus() { this.focused = true; },
+    scrollIntoView(opts) { this.scrolled = true; this.scrollOptions = opts; },
   };
 }
 const textOf = element => element.textContent + element.children.map(textOf).join('');
 
-function ui(mode = 'sample', { reviewer = false, bank = false, loading = false } = {}) {
+function ui(mode = 'sample', { reviewer = false, bank = false, loading = false, reducedMotion = false } = {}) {
   const ids = ['writing-lab', 'sentence-input', 'analyze-sentence', 'writing-form', 'diagnosis-result',
     'category-metadata', 'writing-count', 'input-error', 'copy-status', 'copy-correction',
-    'retry-analysis', 'try-another', 'analysis-loading', 'diagnosis-success', 'diagnosis-alternatives',
-    'result-kicker', 'original-sentence', 'corrected-sentence', 'insertion-label',
+    'retry-analysis', 'try-another', 'analysis-loading', 'analysis-checking', 'analysis-generating-banner',
+    'analysis-generating-category', 'diagnosis-success', 'diagnosis-alternatives',
+    'result-kicker', 'result-symbol-spark', 'result-symbol-check', 'result-clean-badge',
+    'original-sentence', 'corrected-sentence', 'insertion-label',
     'diagnosis-category', 'diagnosis-category-en', 'diagnosis-explanation', 'diagnosis-explanation-en', 'targeted-practice',
     'diagnosis-title', 'diagnosis-message', 'service-indicator', 'service-indicator-text', 'live-availability'];
   const nodes = Object.fromEntries(ids.map(id => [id, node()]));
@@ -88,19 +95,26 @@ function ui(mode = 'sample', { reviewer = false, bank = false, loading = false }
   nodes['writing-lab'].querySelectorAll = () => [sample];
   const requests = [], copied = [], timers = [];
   let health = { model_ready: false, model_loading: true };
-  let hold = false, release, offline = false, clipboardFails = false;
+  let hold = false, release, offline = false, clipboardFails = false, customFetch = null;
   let respond = text => mode === 'live' ? failure('generation_failed', text, mode) : success(text);
   runInNewContext(source, {
     document: {
       querySelector: () => nodes['writing-lab'], getElementById: id => nodes[id],
       createElement: tag => node(tag), createTextNode: text => Object.assign(node('#text'), { textContent: text }),
     },
-    window: { setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {} }, AbortController,
+    window: {
+      setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; },
+      clearTimeout() {},
+      matchMedia: () => ({ matches: reducedMotion }),
+      requestAnimationFrame: fn => fn(),
+    },
+    AbortController, TextDecoder,
     navigator: { clipboard: { async writeText(text) { if (clipboardFails) throw Error('Blocked'); copied.push(text); } } },
     fetch: async (url, options) => {
       if (url === '/health') { requests.push({ url }); return { ok: true, json: async () => health }; }
       const { text } = JSON.parse(options.body);
       requests.push({ url, text });
+      if (customFetch) return customFetch(text, options);
       if (hold) await new Promise(resolve => { release = resolve; });
       if (offline) throw Error('Offline');
       return { ok: mode !== 'live', status: mode === 'live' ? 503 : 200, json: async () => respond(text) };
@@ -113,6 +127,7 @@ function ui(mode = 'sample', { reviewer = false, bank = false, loading = false }
     async click(id) { await nodes[id].listeners.click(); await new Promise(setImmediate); },
     respond(fn) { respond = fn; }, hold(value) { hold = value; }, release() { release(); },
     offline(value) { offline = value; }, clipboardFails(value) { clipboardFails = value; },
+    customFetch(fn) { customFetch = fn; },
   };
 }
 
@@ -203,6 +218,18 @@ test('live 503 remains an unavailable service response rather than a sample or a
   const page = ui('live'); page.input(sentence); await page.submit();
   assert.equal(page.nodes['diagnosis-success'].hidden, true);
   assert.match(page.nodes['diagnosis-message'].textContent, /尚未連接即時模型/);
+  assert.equal(page.nodes['sentence-input'].value, sentence);
+});
+
+test('service_unavailable clears the ready indicator and reports the outage', async () => {
+  const page = ui('live');
+  page.nodes['writing-lab'].dataset.modelReady = 'true';
+  page.input(sentence);
+  page.respond(text => ({ ...failure('generation_failed', text, 'live'), reason_code: 'service_unavailable' }));
+  await page.submit();
+  assert.equal(page.nodes['writing-lab'].dataset.modelReady, 'false');
+  assert.match(page.nodes['diagnosis-title'].textContent, /診斷服務暫時無法使用/);
+  assert.equal(page.nodes['diagnosis-success'].hidden, true);
   assert.equal(page.nodes['sentence-input'].value, sentence);
 });
 
@@ -340,4 +367,65 @@ test('an error or unexpected /health reply keeps checking instead of giving up',
 
 test('without a warm-up, the page never checks /health', () => {
   assert.equal(ui('live').timers.length, 0);
+});
+
+test('no_target_error renders a clear error-free success state with checkmark and badge', async () => {
+  const page = ui();
+  page.input('The lantern is very bright.');
+  page.respond(text => failure('no_target_error', text));
+  await page.submit();
+  assert.equal(page.nodes['diagnosis-result'].classList.contains('is-clean'), true);
+  assert.equal(page.nodes['result-clean-badge'].hidden, false);
+  assert.equal(page.nodes['result-symbol-check'].hidden, false);
+  assert.equal(page.nodes['result-symbol-spark'].hidden, true);
+  assert.equal(page.nodes['result-kicker'].textContent, 'LOOKS GREAT');
+  assert.match(page.nodes['diagnosis-title'].textContent, /沒有偵測到目標錯誤/);
+});
+
+test('streaming generating event shows the prominent Model 2 banner before final result', async () => {
+  const page = ui('live');
+  page.input(sentence);
+  const enc = new TextEncoder();
+  let releaseResult;
+  const resultGate = new Promise(resolve => { releaseResult = resolve; });
+  const chunks = [
+    async () => ({ value: enc.encode(JSON.stringify({ event: 'generating', category: 'degree_adverb_misuse' }) + '\n'), done: false }),
+    async () => {
+      await resultGate;
+      return { value: enc.encode(JSON.stringify({ event: 'result', status_code: 200, data: success(sentence, 'live') }) + '\n'), done: false };
+    },
+    async () => ({ value: undefined, done: true }),
+  ];
+  let idx = 0;
+  page.customFetch(async () => ({
+    ok: true,
+    status: 200,
+    headers: { get: name => name.toLowerCase() === 'content-type' ? 'application/x-ndjson' : null },
+    body: { getReader: () => ({ read: () => chunks[idx++]() }) },
+  }));
+  const pending = page.submit();
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.equal(page.nodes['analysis-loading'].classList.contains('is-generating'), true);
+  assert.equal(page.nodes['analysis-generating-banner'].hidden, false);
+  assert.equal(page.nodes['analysis-checking'].hidden, true);
+  assert.match(page.nodes['analysis-generating-category'].textContent, /程度副詞誤用/);
+  releaseResult();
+  await pending;
+  assert.equal(page.nodes['analysis-loading'].hidden, true);
+  assert.equal(page.nodes['diagnosis-success'].hidden, false);
+});
+
+test('scrolls smoothly to results unless prefers-reduced-motion is enabled', async () => {
+  const smoothPage = ui();
+  smoothPage.input(sentence);
+  await smoothPage.submit();
+  assert.equal(smoothPage.nodes['diagnosis-result'].scrollOptions.block, 'start');
+  assert.equal(smoothPage.nodes['diagnosis-result'].scrollOptions.behavior, 'smooth');
+
+  const reducedPage = ui('sample', { reducedMotion: true });
+  reducedPage.input(sentence);
+  await reducedPage.submit();
+  assert.equal(reducedPage.nodes['diagnosis-result'].scrollOptions.block, 'start');
+  assert.equal(reducedPage.nodes['diagnosis-result'].scrollOptions.behavior, 'auto');
 });

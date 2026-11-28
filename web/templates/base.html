@@ -29,7 +29,7 @@
     </div>
   </header>
   {% if mode == 'sample' %}<aside class="sample-banner" role="note"><div class="container"><strong>示範模式</strong><span>顯示預先編寫的範例，非即時模型推論。</span></div></aside>{% endif %}
-  {% if reviewer %}<aside class="reviewer-banner" role="note"><div class="container"><strong>審閱模式</strong><span>英文說明僅供審閱，不用於學習者操作。</span></div></aside>{% endif %}
+  {% if reviewer %}<aside class="reviewer-banner" role="note"><div class="container"><strong>審閱模式</strong><span>目前為審閱檢視模式。</span></div></aside>{% endif %}
   <main id="main" class="{% block main_class %}container{% endblock %}" tabindex="-1">
     {% block content %}{% endblock %}
   </main>

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -202,17 +202,60 @@ async def diagnosis(request: Request):
         # The page may predate this warm-up, so name it rather than saying the model is missing.
         return JSONResponse(result("generation_failed", submission.text, "live", "model_loading"),
                             status_code=503, headers={"Cache-Control": "no-store"})
-    abandoned = threading.Event()
-    watcher = asyncio.create_task(watch_disconnect(request, abandoned))
-    try:
-        payload = await run_in_threadpool(diagnose, submission.text, app.state.mode,
-                                        app.state.service, app.state.reviewer, abandoned)
-    finally:
-        watcher.cancel()
-    status_code = 503 if payload["status"] == "generation_failed" and app.state.mode == "live" else 200
-    if payload["status"] == "invalid_input":
-        status_code = 422
-    return JSONResponse(payload, status_code=status_code, headers={"Cache-Control": "no-store"})
+    wants_stream = "application/x-ndjson" in request.headers.get("accept", "").lower()
+    if not wants_stream:
+        abandoned = threading.Event()
+        watcher = asyncio.create_task(watch_disconnect(request, abandoned))
+        try:
+            payload = await run_in_threadpool(diagnose, submission.text, app.state.mode,
+                                            app.state.service, app.state.reviewer, abandoned)
+        finally:
+            watcher.cancel()
+        status_code = 503 if payload["status"] == "generation_failed" and app.state.mode == "live" else 200
+        if payload["status"] == "invalid_input":
+            status_code = 422
+        return JSONResponse(payload, status_code=status_code, headers={"Cache-Control": "no-store"})
+
+    async def event_stream():
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+        abandoned = threading.Event()
+        watcher = asyncio.create_task(watch_disconnect(request, abandoned))
+
+        def on_generating(prediction):
+            category = prediction.get("category") if isinstance(prediction, dict) else None
+            loop.call_soon_threadsafe(queue.put_nowait, {"event": "generating", "category": category})
+
+        async def run():
+            try:
+                payload = await run_in_threadpool(diagnose, submission.text, app.state.mode,
+                                                app.state.service, app.state.reviewer, abandoned, on_generating)
+                status_code = 503 if payload["status"] == "generation_failed" and app.state.mode == "live" else 200
+                if payload["status"] == "invalid_input":
+                    status_code = 422
+                queue.put_nowait({"event": "result", "status_code": status_code, "data": payload})
+            finally:
+                queue.put_nowait(None)
+
+        worker = asyncio.create_task(run())
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield (json.dumps(item, ensure_ascii=False) + "\n").encode("utf-8")
+        finally:
+            abandoned.set()
+            watcher.cancel()
+            with suppress(asyncio.CancelledError):
+                await watcher
+            if not worker.done():
+                worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker
+
+    return StreamingResponse(event_stream(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @app.get("/health")

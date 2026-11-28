@@ -108,3 +108,60 @@ def test_every_topic_has_a_lesson_examples_and_practice():
         assert 'id="start-practice"' in html
         assert "完成五題才會儲存紀錄" in html
         assert "尚未開放，目前不會計入" not in html
+
+
+def test_diagnose_ndjson_stream_emits_generating_before_result(monkeypatch):
+    import json
+    import pytest
+
+    service_module = pytest.importorskip(
+        "english_l1_transfer_diagnostics.service",
+        reason="Shared service/research dependencies unavailable",
+    )
+    service = service_module.DiagnosisService(
+        service_module.FakePredictor.positive("degree_adverb_misuse", [2, 6]),
+        service_module.FakeGenerator(replacement="really"),
+    )
+    monkeypatch.setattr(app.state, "mode", "live")
+    monkeypatch.setattr(app.state, "service", service)
+    monkeypatch.setattr(app.state, "service_ready", True)
+    response = client.post(
+        "/api/diagnose",
+        json={"text": "I very enjoy quiet mornings."},
+        headers={"Accept": "application/x-ndjson"},
+    )
+    assert response.status_code == 200
+    assert "application/x-ndjson" in response.headers["content-type"]
+    events = [json.loads(line) for line in response.text.strip().splitlines()]
+    assert len(events) == 2
+    assert events[0] == {"event": "generating", "category": "degree_adverb_misuse"}
+    assert events[1]["event"] == "result"
+    assert events[1]["status_code"] == 200
+    assert events[1]["data"]["status"] == "ok"
+
+
+def test_diagnose_ndjson_stream_skips_generating_when_clean(monkeypatch):
+    import json
+    import pytest
+
+    service_module = pytest.importorskip(
+        "english_l1_transfer_diagnostics.service",
+        reason="Shared service/research dependencies unavailable",
+    )
+    service = service_module.DiagnosisService(
+        service_module.FakePredictor(),
+        service_module.FakeGenerator(),
+    )
+    monkeypatch.setattr(app.state, "mode", "live")
+    monkeypatch.setattr(app.state, "service", service)
+    monkeypatch.setattr(app.state, "service_ready", True)
+    response = client.post(
+        "/api/diagnose",
+        json={"text": "The lantern is very bright."},
+        headers={"Accept": "application/x-ndjson"},
+    )
+    assert response.status_code == 200
+    events = [json.loads(line) for line in response.text.strip().splitlines()]
+    assert len(events) == 1
+    assert events[0]["event"] == "result"
+    assert events[0]["data"]["status"] == "no_target_error"

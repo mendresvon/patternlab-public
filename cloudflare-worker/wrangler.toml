@@ -1,3 +1,8 @@
 name = "patternlab"
 main = "worker.js"
 compatibility_date = "2026-11-28"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/health"]

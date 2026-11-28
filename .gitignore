@@ -34,3 +34,10 @@ trainer/
 *.pptx
 *.docx
 ~$*
+
+# Cloudflare Worker generated assets and local Wrangler state
+cloudflare-worker/public/
+cloudflare-worker/generated/
+cloudflare-worker/.wrangler/
+cloudflare-worker/.dev.vars
+cloudflare-worker/.dev.vars.*
