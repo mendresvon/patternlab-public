@@ -2,11 +2,13 @@
 
 ## Introduction to the Problem
 
-I'm a self-funded international student in Taiwan. I teach English part-time to pay for my studies and living expenses. In class, I noticed that learners often made the same kinds of errors. Many learners think in their first language to construct new English sentences, leading to similar error patterns appearing across different individuals with the same mother tongue. This is a well-documented problem in linguistic research called ***L1 Transfer*** or ***first-language transfer***.
+Hi everyone, I'm a self-funded international student in Taiwan. I teach English part-time to pay for my studies and living expenses.
+
+Over the years, I noticed that many of my students made similar types of errors when forming English sentences. I observed that learners often think in their first language when putting together sentences in English, which leads to recurring error patterns among speakers of the same mother tongue. In linguistic research, this well-documented phenomenon is known as ***L1 transfer*** (or ***first-language transfer***).
 
 For example, a learner might write “I very like watching movies,” which is grammatically incorrect in English. In Mandarin, 「很」 (meaning “very”) can go before 「喜歡」 (meaning “like”) to emphasize degree. However, we cannot use very to modify a verb in English. So it's okay to say 「很」 + 「喜歡」in Mandarin, but we cannot say "very" + "like" (or any verb, really) in English.
 
-I built PatternLab for my undergraduate thesis to help learners understand patterns like this and hopefully help address the problem at its root. It marks one error at a time and gives a correction and an explanation in English and Traditional Chinese.
+I built PatternLab for my undergraduate thesis to help learners understand patterns like this and hopefully help address the problem at its root. It marks and analyzes one error at a time, breaks down the underlying grammar principles, traces how first-language habits may have shaped the mistake, and offers a correction with bilingual explanations in English and Traditional Chinese.
 
 ## How it works
 
