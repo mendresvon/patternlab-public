@@ -40,3 +40,4 @@ cloudflare-worker/public/
 cloudflare-worker/generated/
 cloudflare-worker/.wrangler/
 cloudflare-worker/.dev.vars
+cloudflare-worker/.dev.vars.*

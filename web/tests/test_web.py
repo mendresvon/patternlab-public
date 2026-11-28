@@ -112,11 +112,15 @@ def test_every_topic_has_a_lesson_examples_and_practice():
 
 def test_diagnose_ndjson_stream_emits_generating_before_result(monkeypatch):
     import json
-    from english_l1_transfer_diagnostics.service import DiagnosisService, FakeGenerator, FakePredictor
+    import pytest
 
-    service = DiagnosisService(
-        FakePredictor.positive("degree_adverb_misuse", [2, 6]),
-        FakeGenerator(replacement="really"),
+    service_module = pytest.importorskip(
+        "english_l1_transfer_diagnostics.service",
+        reason="Shared service/research dependencies unavailable",
+    )
+    service = service_module.DiagnosisService(
+        service_module.FakePredictor.positive("degree_adverb_misuse", [2, 6]),
+        service_module.FakeGenerator(replacement="really"),
     )
     monkeypatch.setattr(app.state, "mode", "live")
     monkeypatch.setattr(app.state, "service", service)
@@ -138,9 +142,16 @@ def test_diagnose_ndjson_stream_emits_generating_before_result(monkeypatch):
 
 def test_diagnose_ndjson_stream_skips_generating_when_clean(monkeypatch):
     import json
-    from english_l1_transfer_diagnostics.service import DiagnosisService, FakeGenerator, FakePredictor
+    import pytest
 
-    service = DiagnosisService(FakePredictor(), FakeGenerator())
+    service_module = pytest.importorskip(
+        "english_l1_transfer_diagnostics.service",
+        reason="Shared service/research dependencies unavailable",
+    )
+    service = service_module.DiagnosisService(
+        service_module.FakePredictor(),
+        service_module.FakeGenerator(),
+    )
     monkeypatch.setattr(app.state, "mode", "live")
     monkeypatch.setattr(app.state, "service", service)
     monkeypatch.setattr(app.state, "service_ready", True)
