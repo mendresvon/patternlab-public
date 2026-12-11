@@ -114,7 +114,7 @@
       find("quiz-results").hidden = true;
       showQuestion();
     } catch (error) {
-      find("round-error").textContent = "暫時無法取得題目，請確認連線後再試一次。課程仍可閱讀。";
+      find("round-error").textContent = "暫時無法取得題目，請確認連線後再試一次。課程仍可閱讀。Could not load practice questions. Please check your connection and try again.";
       find("round-error").hidden = false;
     } finally {
       busy = false;
@@ -132,7 +132,7 @@
     const answerInput = question.type === "multiple_choice" ? root.querySelector('input[name="answer"]:checked') : find("typed-answer");
     const answer = answerInput ? answerInput.value : "";
     if (!answer.trim()) {
-      find("quiz-error").textContent = "先選一個答案，或填入空格需要的字。";
+      find("quiz-error").textContent = "先選一個答案，或填入空格需要的字。Please select or enter an answer first.";
       find("quiz-error").hidden = false;
       return;
     }

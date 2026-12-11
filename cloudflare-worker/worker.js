@@ -230,8 +230,8 @@ async function proxyToGpu(request, isDiagnose) {
 
   if (isUpstreamOutage) {
     return isDiagnose
-      ? diagnoseFailureResponse(originalText, "service_unavailable", 503)
-      : unavailableHealthResponse(false);
+      ? diagnoseFailureResponse(originalText, "demo_limit_reached", 503)
+      : unavailableHealthResponse(true);
   }
 
   return response;

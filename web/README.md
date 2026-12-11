@@ -1,7 +1,7 @@
 # PatternLab Web App
 
 PatternLab uses FastAPI, Jinja2, CSS, and JavaScript.
-The pages and practice features work without model weights. Live sentence diagnosis requires the hosted Cloud Run service or configured private model artifacts.
+The pages and practice features work without model weights. Live sentence diagnosis requires configured private model artifacts (public access to the hosted Cloud Run GPU service is temporarily paused).
 The app needs no database, frontend framework, or frontend build.
 
 ## Start from a clean checkout
@@ -24,21 +24,22 @@ Never serve the repository root as a static folder or enable directory listings.
 
 ## Test
 
-With `pytest` and `httpx` installed alongside `web/requirements.txt`:
+With `pytest<9.2` and `httpx` installed alongside `web/requirements.txt` (`python -m pip install "pytest<9.2" httpx`):
 
 ```sh
 python -m pytest web/tests -q
 ```
 
-*(Service-backed tests in `web/tests/test_service_adapter.py` skip automatically when the withheld model package is not installed.)*
+*(Service-backed tests in `web/tests/test_service_adapter.py` and the two NDJSON streaming tests in `web/tests/test_web.py` skip automatically when the withheld model package is not installed.)*
 
-The JavaScript tests need Node 18 or later and no additional packages:
+The JavaScript and Cloudflare Worker tests need Node 18 or later and no additional packages. To build the Worker static bundle (`cloudflare-worker/public/` and `cloudflare-worker/generated/questions.js`) and run the full JS suite (requires `httpx` alongside `web/requirements.txt`):
 
 ```sh
-node --test web/tests/test_progress.cjs web/tests/test_practice.cjs web/tests/test_writing.cjs
+python scripts/build_cf_assets.py
+node --test web/tests/test_progress.cjs web/tests/test_practice.cjs web/tests/test_writing.cjs cloudflare-worker/test_worker.mjs
 ```
 
-Node runs tests only. The application needs no Node build step.
+Node runs tests only. The FastAPI web application needs no Node build step.
 
 ## Implemented
 
