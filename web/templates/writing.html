@@ -10,7 +10,7 @@
       <textarea id="sentence-input" name="text" rows="5" placeholder="例如：I very enjoy quiet mornings." aria-describedby="writing-hint writing-count writing-scope" required spellcheck="false" lang="en"></textarea>
       <div class="writing-input-meta"><p id="writing-count">0 / {{ max_text_length }} 字</p><span>{{ icon('shield') }} 不儲存你寫的句子</span></div>
       <p id="input-error" class="form-error" role="alert" hidden></p>
-      <div class="writing-submit-row"><p id="service-indicator" class="service-indicator{% if model_ready %} is-ready{% endif %}" role="status"><span aria-hidden="true"></span><span id="service-indicator-text">{% if mode == 'sample' %}目前為範例示範{% elif model_ready %}即時診斷已就緒{% elif model_loading %}模型載入中，約需數分鐘{% else %}即時診斷尚未連接{% endif %}</span></p><button id="analyze-sentence" class="button button-primary" type="submit" hidden>{{ icon('spark') }} 分析句子 {{ icon('arrow') }}</button></div>
+      <div class="writing-submit-row"><p id="service-indicator" class="service-indicator{% if model_ready %} is-ready{% endif %}" role="status"><span aria-hidden="true"></span><span id="service-indicator-text">{% if mode == 'sample' %}目前為範例示範 · Sample mode{% elif model_ready %}即時診斷已就緒 · Live ready{% elif model_loading %}模型載入中，約需數分鐘 · Loading models...{% else %}即時診斷尚未連接 · Offline{% endif %}</span></p><button id="analyze-sentence" class="button button-primary" type="submit" hidden>{{ icon('spark') }} 分析句子 {{ icon('arrow') }}</button></div>
       <noscript><p class="storage-note">請開啟 JavaScript 以使用互動診斷。你仍可前往文法練習閱讀課程。</p></noscript>
     </form>
     <aside class="writing-guide" aria-labelledby="guide-title">

@@ -322,7 +322,7 @@ test('while models load, the page says so, checks /health, and switches to ready
   await checks()[1].fn();
   assert.equal(checks().length, 2);
   assert.equal(page.nodes['writing-lab'].dataset.modelReady, 'true');
-  assert.equal(page.nodes['service-indicator-text'].textContent, '即時診斷已就緒');
+  assert.equal(page.nodes['service-indicator-text'].textContent, '即時診斷已就緒 · Live ready');
   assert.match(page.nodes['live-availability'].textContent, /即時模型已連接/);
 });
 
@@ -331,7 +331,7 @@ test('a failed load stops the checks and says the model is not connected', async
   page.health({ model_ready: false, model_loading: false });
   await page.timers.find(timer => timer.ms === 15000).fn();
   assert.equal(page.nodes['writing-lab'].dataset.modelLoading, 'false');
-  assert.equal(page.nodes['service-indicator-text'].textContent, '即時診斷尚未連接');
+  assert.equal(page.nodes['service-indicator-text'].textContent, '即時診斷尚未連接 · Offline');
   assert.equal(page.timers.filter(timer => timer.ms === 15000).length, 1);
 });
 
@@ -352,7 +352,7 @@ test('a tab opened before scale-to-zero switches to loading and checks /health o
   page.input(sentence); await page.submit();
   assert.match(page.nodes['diagnosis-message'].textContent, /仍在載入中/);
   assert.equal(page.nodes['writing-lab'].dataset.modelReady, 'false');
-  assert.equal(page.nodes['service-indicator-text'].textContent, '模型載入中，約需數分鐘');
+  assert.equal(page.nodes['service-indicator-text'].textContent, '模型載入中，約需數分鐘 · Loading models...');
   await page.submit();
   assert.equal(page.timers.filter(timer => timer.ms === 15000).length, 1);
 });

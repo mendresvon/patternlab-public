@@ -5,7 +5,11 @@
 {% block content %}
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero-inner">
-    <h1 id="hero-title">用中文想英文？<br><span class="ink-accent">一起找出文法盲點。</span></h1>
+    <h1 id="hero-title" class="hero-brand" aria-label="PatternLab">
+      <span class="hero-brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <span class="hero-brand-word" lang="en">Pattern<span class="brand-light">Lab</span><span class="brand-dot">.</span></span>
+    </h1>
+    <p class="hero-tagline">用中文想英文？<br class="mobile-break"><span class="ink-accent">一起找出文法盲點。</span></p>
     <p class="hero-description">有些英文錯誤，可能和中文的表達習慣有關。<br class="desktop-break">讓 PatternLab 幫你找出問題、看懂原因，再透過練習改善。</p>
     <div class="actions">
       <a class="button button-primary" href="/writing">{{ icon('pen') }} 開始寫作診斷 {{ icon('arrow') }}</a>

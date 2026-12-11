@@ -6,11 +6,15 @@
 Browser GET /, /practice, /practice/{category_id}, /writing
   -> web/app.py -> Jinja2 templates -> semantic HTML and local CSS/JS
 
-Browser POST /api/diagnose {text}
+Browser POST /api/diagnose {text} (optionally Accept: application/x-ndjson)
+  -> Cloudflare Worker (cloudflare-worker/worker.js)
+     -> serves static pages and Practice API (/api/practice/*) at the edge
+     -> proxies /api/diagnose and /health to Cloud Run (maps upstream 503 HTML to demo_limit_reached)
   -> strict, bounded JSON input (no duplicate keys or silent truncation)
   -> SAMPLE: exact invented fixture only
   -> LIVE: web/service_adapter.py
      -> shared DiagnosisService.diagnose_with_prediction(text)
+     -> optional NDJSON generating event before final result payload
      -> {response: unchanged scientific contract, prediction: validated diagnosis}
   -> explicit learner field allowlist
   -> writing.js -> safe text-node highlights or insertion caret
@@ -60,7 +64,7 @@ The service performs the model-specific checks.
 `writing.js` uses `Array.from(text)` to interpret Python character positions correctly after characters such as emoji.
 It checks mode, text, category, bounds, kind, and exact edit reconstruction.
 Text nodes and `mark` elements prevent HTML injection. A visible, accessible caret marks a zero-width edit.
-Editing clears old results, including reviewer English.
+Editing clears old results, including both explanations.
 Copy uses the corrected text and provides a manual fallback. Writing saves nothing.
 
 Jinja escapes template values. Only `web/static/` is public.
@@ -70,7 +74,7 @@ Reviewer mode shows a banner. It is a launch setting, not a request parameter or
 
 ## Safe sentence bank
 
-`sentence_bank.py` reads the private D-010 JSONL without changing it.
+`sentence_bank.py` reads a private demonstration sentence-bank JSONL without changing it.
 It requires all 85 short, unique sentences: ten per category and fifteen negatives.
 If validation fails, no bank is loaded.
 
@@ -108,5 +112,5 @@ Topic and error pages use a quieter tint.
 The app needs no remote fonts, runtime image requests, frontend framework, or build step.
 Versioned asset URLs prevent old CSS and JavaScript from remaining in caches after an update.
 
-`web/requirements.txt` lists FastAPI, Pydantic, Jinja2, and Uvicorn (`httpx` and `pytest` are needed for Python tests).
-The public repository runs in sample mode; live inference is hosted on Google Cloud Run.
+`web/requirements.txt` lists FastAPI, Pydantic, Jinja2, and Uvicorn (`httpx` and `pytest<9.2` are needed for Python tests).
+The public repository runs in sample mode; public access to live Cloud Run GPU inference is temporarily paused.

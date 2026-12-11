@@ -52,15 +52,27 @@
 
   const messages = {
     no_target_error: [
-      "太棒了！沒有偵測到目標錯誤。",
+      "太棒了！沒有偵測到目標錯誤。· No target error detected.",
       mode === "sample"
-        ? "這則預寫範例未偵測到支援類別的目標錯誤。如果想繼續精進英文語感，也可以選一個主題練習。"
-        : "模型檢查後未偵測到支援類別的目標錯誤（不代表完整文法檢查）。如果想繼續精進英文語感，也可以選一個主題練習。",
+        ? "這則預寫範例未偵測到支援類別的目標錯誤。如果想繼續精進英文語感，也可以選一個主題練習。No target error was detected in this sample. You can also pick a grammar topic to practice."
+        : "模型檢查後未偵測到支援類別的目標錯誤（不代表完整文法檢查）。如果想繼續精進英文語感，也可以選一個主題練習。No supported target error was detected (not a full grammar check). You can also pick a topic to practice.",
     ],
-    abstained: ["這次的線索還不夠明確。", "目前無法提供有把握的診斷，因此不顯示推測的修正。試著用更短、更單純的一句英文。"],
-    invalid_input: ["先調整一下輸入，再試一次。", `請輸入一句非空白的英文，最多 ${limit} 個字元。你的原句會完整保留，不會自動截斷。`],
-    unsupported_prediction: ["這次的內容超出支援範圍。", "目前每次只處理一句英文中的一個支援類別目標錯誤。請簡化句子，或直接選擇文法練習。"],
-    generation_failed: ["診斷服務暫時無法使用。", "目前無法提供經過驗證的修正。你的原句已保留，可以稍後再試，或先做文法練習。"],
+    abstained: [
+      "這次的線索還不夠明確。· Not enough confidence.",
+      "目前無法提供有把握的診斷，因此不顯示推測的修正。試著用更短、更單純的一句英文。We cannot provide a confident diagnosis, so no speculative edit is shown. Try a shorter, simpler English sentence.",
+    ],
+    invalid_input: [
+      "先調整一下輸入，再試一次。· Please adjust your input.",
+      `請輸入一句非空白的英文，最多 ${limit} 個字元。你的原句會完整保留，不會自動截斷。Please enter a non-empty English sentence up to ${limit} characters. Your text is preserved without truncation.`,
+    ],
+    unsupported_prediction: [
+      "這次的內容超出支援範圍。· Outside supported scope.",
+      "目前每次只處理一句英文中的一個支援類別目標錯誤。請簡化句子，或直接選擇文法練習。Only one supported target error per sentence is handled at a time. Simplify the sentence or try a grammar practice topic.",
+    ],
+    generation_failed: [
+      "診斷服務暫時無法使用。· Diagnosis service unavailable.",
+      "目前無法提供經過驗證的修正。你的原句已保留，可以稍後再試，或先做文法練習。A verified correction could not be produced right now. Your sentence is preserved; try again later or practice a grammar topic.",
+    ],
   };
 
   function element(tag, text, className) {
@@ -137,6 +149,7 @@
     find("retry-analysis").hidden = data.status !== "generation_failed";
     result.classList.toggle("is-success", success);
     result.classList.toggle("is-clean", clean);
+    result.classList.toggle("is-error", data.status === "generation_failed");
     const sparkIcon = find("result-symbol-spark");
     const checkIcon = find("result-symbol-check");
     const cleanBadge = find("result-clean-badge");
@@ -171,36 +184,37 @@
     } else {
       [title, message] = messages[data.status];
       if (data.reason_code === "sample_not_found") {
-        title = "這句還沒有預先編寫的示範結果。";
-        message = "示範模式不會分析新的句子。請選取頁面中的範例原句，再按「分析句子」。";
+        title = "這句還沒有預先編寫的示範結果。· No prewritten sample result.";
+        message = "示範模式不會分析新的句子。請選取頁面中的範例原句，再按「分析句子」。Sample mode does not analyze new sentences. Pick one of the sample sentences on the page and click Analyze.";
       } else if (data.reason_code === "input_too_long") {
-        message = "這句超過模型可以完整處理的長度。請改寫成更短的一句英文；原文沒有被截斷。";
+        message = "這句超過模型可以完整處理的長度。請改寫成更短的一句英文；原文沒有被截斷。This sentence exceeds the model's length limit. Please shorten it; your text was not truncated.";
       } else if (data.reason_code === "service_busy") {
-        title = "系統忙碌中，請稍後再試。";
-        message = "目前正在處理另一個診斷請求。你的原句已保留，請稍後按「再試分析」。";
+        title = "系統忙碌中，請稍後再試。· Service is busy.";
+        message = "目前正在處理另一個診斷請求。你的原句已保留，請稍後按「再試分析」。Another diagnosis request is currently running. Your sentence is preserved; please retry shortly.";
       } else if (data.reason_code === "invalid_prediction") {
-        title = "這次的診斷結果沒有通過檢查。";
-        message = "系統無法提供經過驗證的診斷，因此不顯示推測的修正。你的原句已保留，可以稍後再試，或先做文法練習。";
+        title = "這次的診斷結果沒有通過檢查。· Diagnosis did not pass verification.";
+        message = "系統無法提供經過驗證的診斷，因此不顯示推測的修正。你的原句已保留，可以稍後再試，或先做文法練習。No verified diagnosis could be produced, so no speculative edit is shown. Your sentence is preserved; try again later or practice a topic.";
       } else if (data.reason_code === "invalid_generation") {
-        message = "這次的修正結果沒有通過檢查，因此不會顯示。你的原句已保留，可以再試一次，或先做文法練習。";
+        message = "這次的修正結果沒有通過檢查，因此不會顯示。你的原句已保留，可以再試一次，或先做文法練習。The generated correction did not pass verification and was hidden. Your sentence is preserved; try again or practice a topic.";
       } else if (data.reason_code === "model_loading") {
-        message = "即時模型仍在載入中，約需數分鐘。你的原句已保留，請稍後按「再試分析」；文法練習可以照常使用。";
+        title = "模型載入中，請稍候。· Models are loading.";
+        message = "即時模型仍在載入中，約需數分鐘。你的原句已保留，請稍後按「再試分析」；文法練習可以照常使用。Live models are still warming up (a few minutes). Your sentence is preserved; retry shortly or use grammar practice in the meantime.";
         watchModels();
       } else if (data.reason_code === "service_unavailable") {
-        title = "診斷服務暫時無法使用。";
-        message = "即時診斷服務暫時無法回應。你的原句已保留，請稍後再試，或先做文法練習。";
-        showModelState(false, "診斷服務暫時無法使用");
+        title = "診斷服務暫時無法使用。· Service unavailable.";
+        message = "即時診斷服務暫時無法回應。你的原句已保留，請稍後再試，或先做文法練習。The live diagnosis service is temporarily unavailable. Your sentence is preserved; try again later or use grammar practice.";
+        showModelState(false, "診斷服務暫時無法使用 · Service unavailable");
       } else if (data.reason_code === "demo_limit_reached") {
-        title = "線上 GPU 示範目前暫停中。";
-        message = "這個線上版本由學生自費租用 GPU 運行，目前可能已達到使用上限或暫時休眠。你的原句已保留；文法練習與課程仍可照常使用。";
-        showModelState(false, "GPU 示範暫停中");
+        title = "線上 GPU 額度已用完 · No GPU Credits Available";
+        message = "目前沒有可用的 GPU 額度，即時診斷暫時停止服務。你的原句已保留；文法練習與課程仍可照常使用。No more GPU credits are available right now, so live diagnosis is paused. Practice quizzes and lessons still work normally.";
+        showModelState(false, "GPU 額度已用完 · No GPU credits");
       } else if (mode === "live" && data.status === "generation_failed" && !connectionError && root.dataset.modelReady === "true") {
-        message = "目前無法完成這次的修正。你的原句已保留；不會顯示未通過檢查的內容，文法練習可以照常使用。";
+        message = "目前無法完成這次的修正。你的原句已保留；不會顯示未通過檢查的內容，文法練習可以照常使用。Could not complete this correction. Your sentence is preserved; unverified output is never shown, and grammar practice still works.";
       } else if (mode === "live" && data.status === "generation_failed" && !connectionError) {
-        message = "目前尚未連接即時模型，因此無法分析或提供修正。你的原句已保留；文法練習可以照常使用。";
+        message = "目前尚未連接即時模型，因此無法分析或提供修正。你的原句已保留；文法練習可以照常使用。Live models are not connected yet, so analysis is unavailable. Your sentence is preserved; grammar practice still works.";
       } else if (connectionError) {
-        title = "連線暫時出了點問題。";
-        message = "尚未取得可用的診斷結果。你的原句已保留，請確認連線後再試一次。";
+        title = "連線暫時出了點問題。· Connection error.";
+        message = "尚未取得可用的診斷結果。你的原句已保留，請確認連線後再試一次。Could not reach the diagnosis service. Your sentence is preserved; please check your connection and try again.";
       }
     }
     find("diagnosis-title").textContent = title;
@@ -250,7 +264,9 @@
     const text = input.value;
     const length = Array.from(text).length;
     if (!text.trim() || length > limit) {
-      find("input-error").textContent = !text.trim() ? "先寫一句英文，再開始分析。" : `這句超過 ${limit} 個字元，請縮短後再試。原文沒有被截斷。`;
+      find("input-error").textContent = !text.trim()
+        ? "先寫一句英文，再開始分析。Please enter an English sentence first."
+        : `這句超過 ${limit} 個字元，請縮短後再試。原文沒有被截斷。Exceeds ${limit} characters; please shorten it (your text was not truncated).`;
       find("input-error").hidden = false;
       input.setAttribute("aria-invalid", "true");
       input.focus();
@@ -322,11 +338,11 @@
       await navigator.clipboard.writeText(copying.corrected_text);
       if (current === copying) {
         button.textContent = "已複製 ✓";
-        find("copy-status").textContent = "修正後的句子已複製。";
+        find("copy-status").textContent = "修正後的句子已複製。Copied to clipboard.";
         window.setTimeout(() => { if (current === copying) button.textContent = "複製修正"; }, 2500);
       }
     } catch (error) {
-      if (current === copying) find("copy-status").textContent = "無法自動複製，請選取上方的修正句手動複製。";
+      if (current === copying) find("copy-status").textContent = "無法自動複製，請選取上方的修正句手動複製。Could not copy automatically; please copy the corrected sentence manually.";
     } finally {
       if (current === copying) button.disabled = false;
     }
@@ -339,11 +355,11 @@
     root.dataset.modelLoading = "false";
     root.dataset.modelReady = String(ready);
     find("service-indicator").classList.toggle("is-ready", ready);
-    find("service-indicator-text").textContent = label || (ready ? "即時診斷已就緒" : "即時診斷尚未連接");
+    find("service-indicator-text").textContent = label || (ready ? "即時診斷已就緒 · Live ready" : "即時診斷尚未連接 · Offline");
     const availability = find("live-availability");
     if (availability) availability.textContent = ready
-      ? "即時模型已連接，支援七大類別。只顯示通過檢查的修正；沒有偵測到目標錯誤，也不代表句子完全正確。"
-      : "目前尚未連接診斷服務。送出時會如實顯示無法分析，不會產生範例修正。";
+      ? "即時模型已連接，支援七大類別。只顯示通過檢查的修正；沒有偵測到目標錯誤，也不代表句子完全正確。Live models are connected (7 categories)."
+      : "目前尚未連接診斷服務。送出時會如實顯示無法分析，不會產生範例修正。Live diagnosis is currently disconnected.";
   }
 
   let checksLeft = 0;
@@ -363,9 +379,9 @@
     root.dataset.modelLoading = "true";
     root.dataset.modelReady = "false";
     find("service-indicator").classList.toggle("is-ready", false);
-    find("service-indicator-text").textContent = "模型載入中，約需數分鐘";
+    find("service-indicator-text").textContent = "模型載入中，約需數分鐘 · Loading models...";
     const availability = find("live-availability");
-    if (availability) availability.textContent = "即時模型正在載入，約需數分鐘。載入完成後，本頁會自動更新。";
+    if (availability) availability.textContent = "即時模型正在載入，約需數分鐘。載入完成後，本頁會自動更新。Live models are warming up (a few minutes); this page will update automatically.";
     const idle = checksLeft <= 0;
     checksLeft = 40;
     if (idle) window.setTimeout(checkModels, 15000);
