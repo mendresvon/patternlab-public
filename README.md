@@ -2,7 +2,7 @@
 
 Two-stage NLP pipeline and bilingual web app diagnosing Mandarin-to-English L1 transfer errors with RoBERTa + BiLSTM-Attention and LoRA fine-tuned Qwen3.5-4B.
 
-[Demo Video](https://youtu.be/IzkqzIsHQ6M) · [Portfolio](https://von-mendres-portfolio.vercel.app/#work)
+[Demo Video](https://youtu.be/IzkqzIsHQ6M) · [Portfolio](https://vonmendres.com/#work)
 
 ![PatternLab bilingual grammar diagnosis interface](docs/patternlab.jpg)
 
